@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第12屆愛瘋盃籃球賽預賽抽籤</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .court-bg {
+            background-color: #dc2626; /* Red-600 */
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.1) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(255,255,255,0.1) 2px, transparent 2px);
+            background-size: 100px 100px;
+        }
+
+        .basketball-anim {
+            animation: bounce 1s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+
+        .result-card {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease-out;
+        }
+
+        .result-card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #dc2626;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="court-bg text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-basketball-ball text-3xl text-red-200 basketball-anim"></i>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-wider">第12屆愛瘋盃籃球賽</h1>
+                    <p class="text-sm text-red-100 font-medium">抽籤系統</p>
+                </div>
+            </div>
+            <button onclick="resetAll()" class="text-sm bg-white/10 hover:bg-white/20 px-3 py-1 rounded transition">
+                <i class="fas fa-redo-alt mr-1"></i> 重置
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow container max-w-5xl mx-auto px-4 py-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- Left Column: Input & Team List -->
+        <div class="space-y-6">
+            <!-- Input Section -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border-l-4 border-red-500">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-users mr-2 text-red-500"></i> 新增參賽隊伍
+                </h2>
+                
+                <div class="space-y-3">
+                    <!-- Group Input -->
+                    <div>
+                        <label class="text-xs text-gray-500 font-bold ml-1 mb-1 block">組別</label>
+                        <div class="relative">
+                            <select id="groupInput" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 text-sm bg-gray-50 appearance-none cursor-pointer">
+                                <option value="" disabled selected>請選擇組別...</option>
+                                <option value="1v1國小二年級組">1v1國小二年級組</option>
+                                <option value="3v3國小三年級組">3v3國小三年級組</option>
+                                <option value="3v3國小四年級組">3v3國小四年級組</option>
+                                <option value="3v3國小五年級組">3v3國小五年級組</option>
+                                <option value="3v3國小六年級組">3v3國小六年級組</option>
+                                <option value="3v3國中一年級組">3v3國中一年級組</option>
+                                <option value="3v3國中二年級組">3v3國中二年級組</option>
+                                <option value="3v3國中三年級組">3v3國中三年級組</option>
+                                <option value="3v3高中一年級組">3v3高中一年級組</option>
+                                <option value="3v3高中二年級組">3v3高中二年級組</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-700">
+                                <i class="fas fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Teams Input -->
+                    <div class="flex gap-2 items-start">
+                        <textarea id="teamInput" 
+                            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 resize-none text-sm"
+                            rows="3"
+                            placeholder="在此輸入或貼上隊伍名稱&#10;支援 Excel 貼上、換行或逗號分隔"
+                            onkeydown="handleKeyPress(event)"></textarea>
+                        <button onclick="addTeam()" 
+                            class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition font-medium h-auto self-stretch flex flex-col justify-center items-center w-20 shadow-sm">
+                            <span class="text-lg"><i class="fas fa-plus"></i></span>
+                            <span class="text-xs mt-1">新增</span>
+                        </button>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">* 小撇步：先選擇上方「組別」，再貼上該組的所有隊伍，即可批次設定。</p>
+            </div>
+
+            <!-- Team List Display -->
+            <div class="bg-white p-6 rounded-2xl shadow-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">
+                        目前隊伍池 <span class="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-1 rounded-full ml-2" id="teamCount">0 隊</span>
+                    </h2>
+                    <button onclick="clearTeams()" class="text-red-500 text-sm hover:underline" id="clearBtn" style="display:none;">清空列表</button>
+                </div>
+                
+                <div id="teamList" class="space-y-2 max-h-[400px] overflow-y-auto pr-2">
+                    <!-- Teams will appear here -->
+                    <div class="text-center text-gray-400 py-8 italic" id="emptyState">
+                        尚未加入任何隊伍
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Action & Results -->
+        <div class="flex flex-col h-full">
+            <!-- Draw Action Area -->
+            <div class="bg-gray-800 text-white p-6 rounded-2xl shadow-xl mb-6 text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+                    <i class="fas fa-basketball-ball absolute -bottom-10 -right-10 text-9xl"></i>
+                </div>
+                
+                <h2 class="text-2xl font-bold mb-2">準備抽籤</h2>
+                <p class="text-gray-400 mb-6 text-sm">系統將隨機打亂順序並分配籤號</p>
+                
+                <button id="drawBtn" onclick="startDraw()" disabled
+                    class="w-full bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 disabled:from-gray-600 disabled:to-gray-700 disabled:cursor-not-allowed text-white text-xl font-bold py-4 rounded-xl shadow-lg transform transition hover:scale-[1.02] active:scale-95 flex justify-center items-center gap-3">
+                    <span id="btnText">開始抽籤</span>
+                    <div id="loadingSpinner" class="spinner hidden"></div>
+                </button>
+            </div>
+
+            <!-- Results List -->
+            <div class="bg-white p-6 rounded-2xl shadow-md flex-grow border-t-4 border-gray-800">
+                <h2 class="text-lg font-bold text-gray-800 mb-4 flex items-center justify-between">
+                    <span><i class="fas fa-list-ol mr-2 text-gray-700"></i> 抽籤結果 (上場順序)</span>
+                    <button onclick="copyResults()" id="copyBtn" class="text-sm text-blue-600 hover:text-blue-800 hidden">
+                        <i class="fas fa-copy"></i> 複製結果
+                    </button>
+                </h2>
+                
+                <div id="resultList" class="space-y-3">
+                    <div class="text-center text-gray-400 py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
+                        <i class="fas fa-clipboard-list text-4xl mb-3 text-gray-300"></i>
+                        <p>等待抽籤...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-gray-800 text-gray-400 py-4 text-center text-sm">
+        <p>&copy; 第12屆愛瘋盃籃球賽籌備委員會 | System Generated</p>
+    </footer>
+
+    <script>
+        // State
+        // structure: { name: string, group: string }
+        let teams = [];
+        let isDrawing = false;
+
+        // DOM Elements
+        const teamInput = document.getElementById('teamInput');
+        const groupInput = document.getElementById('groupInput');
+        const teamList = document.getElementById('teamList');
+        const teamCountLabel = document.getElementById('teamCount');
+        const emptyState = document.getElementById('emptyState');
+        const drawBtn = document.getElementById('drawBtn');
+        const resultList = document.getElementById('resultList');
+        const clearBtn = document.getElementById('clearBtn');
+        const btnText = document.getElementById('btnText');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const copyBtn = document.getElementById('copyBtn');
+
+        // Functions
+        function handleKeyPress(event) {
+            // Enter without Shift -> Submit
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault(); // prevent newline in textarea
+                addTeam();
+            }
+        }
+
+        function addTeam() {
+            const rawValue = teamInput.value;
+            const groupValue = groupInput.value;
+
+            if (!rawValue.trim()) return;
+
+            // Split by newline, comma, or Chinese comma
+            // Filter out empty strings
+            const newNames = rawValue.split(/[\n,，]/)
+                                   .map(t => t.trim())
+                                   .filter(t => t.length > 0);
+
+            let addedCount = 0;
+            let duplicateCount = 0;
+
+            newNames.forEach(name => {
+                // Check duplicate by name only
+                const isDuplicate = teams.some(t => t.name === name);
+                
+                if (isDuplicate) {
+                    duplicateCount++;
+                } else {
+                    teams.push({
+                        name: name,
+                        group: groupValue
+                    });
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                teamInput.value = '';
+                // We keep groupInput value so user can continue adding teams to same group
+                renderTeams();
+                teamInput.focus();
+                
+                // Auto scroll to bottom of list
+                teamList.scrollTop = teamList.scrollHeight;
+
+                if (duplicateCount > 0) {
+                    console.log(`Added ${addedCount} teams, skipped ${duplicateCount} duplicates.`);
+                }
+            } else if (duplicateCount > 0) {
+                alert('輸入的隊伍名稱已經在名單中囉！');
+            }
+        }
+
+        function removeTeam(index) {
+            teams.splice(index, 1);
+            renderTeams();
+        }
+
+        function clearTeams() {
+            if (confirm('確定要清空所有隊伍嗎？')) {
+                teams = [];
+                renderTeams();
+                resetResults();
+            }
+        }
+
+        function renderTeams() {
+            // Update Count
+            teamCountLabel.innerText = `${teams.length} 隊`;
+            
+            // Toggle Empty State
+            if (teams.length === 0) {
+                emptyState.style.display = 'block';
+                teamList.innerHTML = '';
+                teamList.appendChild(emptyState);
+                drawBtn.disabled = true;
+                clearBtn.style.display = 'none';
+            } else {
+                emptyState.style.display = 'none';
+                teamList.innerHTML = '';
+                clearBtn.style.display = 'block';
+                drawBtn.disabled = false;
+
+                teams.forEach((teamObj, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'flex justify-between items-center bg-gray-50 px-3 py-2 rounded border border-gray-200 hover:border-red-300 transition-colors group';
+                    
+                    const groupBadge = teamObj.group 
+                        ? `<span class="bg-gray-200 text-gray-600 text-xs px-2 py-0.5 rounded mr-2">${teamObj.group}</span>` 
+                        : '';
+
+                    div.innerHTML = `
+                        <div class="flex items-center overflow-hidden">
+                            <span class="text-red-600 font-bold text-sm w-6 flex-shrink-0">${index + 1}.</span> 
+                            ${groupBadge}
+                            <span class="font-medium text-gray-700 truncate">${teamObj.name}</span>
+                        </div>
+                        <button onclick="removeTeam(${index})" class="text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity ml-2 flex-shrink-0">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    teamList.appendChild(div);
+                });
+            }
+        }
+
+        function shuffleArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [
+                    array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        async function startDraw() {
+            if (teams.length < 2) {
+                alert('請至少輸入兩支隊伍才能進行抽籤！');
+                return;
+            }
+
+            isDrawing = true;
+            drawBtn.disabled = true;
+            btnText.innerText = "抽籤中...";
+            loadingSpinner.classList.remove('hidden');
+            resultList.innerHTML = ''; // Clear previous results
+            copyBtn.classList.add('hidden');
+
+            const shuffledTeams = JSON.parse(JSON.stringify(teams)); // Deep copy objects
+            
+            // Artificial delay for suspense
+            await new Promise(r => setTimeout(r, 800)); 
+
+            shuffleArray(shuffledTeams);
+
+            loadingSpinner.classList.add('hidden');
+            btnText.innerText = "抽籤完成";
+            
+            // Render results
+            for (let i = 0; i < shuffledTeams.length; i++) {
+                await new Promise(r => setTimeout(r, 400));
+                
+                const teamObj = shuffledTeams[i];
+                const rank = i + 1;
+                
+                const card = document.createElement('div');
+                card.className = 'result-card flex items-center p-4 bg-white border-l-4 border-red-500 shadow-sm rounded-r-lg bg-gradient-to-r from-white to-red-50';
+                
+                const numberBg = rank <= 3 ? 'bg-red-600 text-white' : 'bg-gray-200 text-gray-600';
+                const trophy = rank === 1 ? '<i class="fas fa-crown text-yellow-500 ml-2"></i>' : '';
+                
+                const groupDisplay = teamObj.group 
+                    ? `<span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded ml-2 font-normal">${teamObj.group}</span>` 
+                    : '';
+
+                card.innerHTML = `
+                    <div class="${numberBg} w-10 h-10 rounded-full flex items-center justify-center font-bold text-xl mr-4 shadow-sm flex-shrink-0">
+                        ${rank}
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <span class="text-xs text-gray-500 uppercase tracking-wider">籤號 / 順序</span>
+                        <div class="text-lg font-bold text-gray-800 leading-tight flex items-center flex-wrap">
+                            ${teamObj.name} ${groupDisplay} ${trophy}
+                        </div>
+                    </div>
+                `;
+                
+                resultList.appendChild(card);
+                void card.offsetWidth; 
+                card.classList.add('show');
+                resultList.scrollTop = resultList.scrollHeight;
+            }
+
+            isDrawing = false;
+            drawBtn.disabled = false;
+            btnText.innerText = "重新抽籤";
+            copyBtn.classList.remove('hidden');
+        }
+
+        function resetAll() {
+            if(confirm("確定要重置整個系統？這將清除所有隊伍和結果。")) {
+                teams = [];
+                renderTeams();
+                resetResults();
+                groupInput.value = ''; // Also clear group input
+            }
+        }
+
+        function resetResults() {
+            resultList.innerHTML = `
+                <div class="text-center text-gray-400 py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-200">
+                    <i class="fas fa-clipboard-list text-4xl mb-3 text-gray-300"></i>
+                    <p>等待抽籤...</p>
+                </div>
+            `;
+            btnText.innerText = "開始抽籤";
+            copyBtn.classList.add('hidden');
+        }
+
+        function copyResults() {
+            const cards = resultList.querySelectorAll('.result-card');
+            let text = "🏀 第12屆愛瘋盃籃球賽 - 抽籤結果 🏀\n\n";
+            
+            cards.forEach((card, index) => {
+                // Get team name (text node only to avoid getting group text mixed in weirdly, 
+                // but simpler to just grab innerText and clean up)
+                const nameContainer = card.querySelector('.font-bold.text-gray-800');
+                // Clean up the text: remove newlines and extra spaces
+                const fullText = nameContainer.innerText.replace(/\n/g, ' ').trim();
+                
+                text += `第 ${index + 1} 順位: ${fullText}\n`;
+            });
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand("Copy");
+            textArea.remove();
+
+            alert("抽籤結果已複製到剪貼簿！");
+        }
+
+        // Initialize
+        renderTeams();
+
+    </script>
+</body>
+</html>
